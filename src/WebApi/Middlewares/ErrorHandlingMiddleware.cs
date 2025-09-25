@@ -1,0 +1,26 @@
+using WebApi.Exceptions;
+
+namespace WebApi.Middlewares;
+
+public class ErrorHandlingMiddleware(ILogger<ErrorHandlingMiddleware> logger) : IMiddleware
+{
+    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (NotFoundException notFound)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            await context.Response.WriteAsync(notFound.Message);
+            logger.LogWarning("NotFoundException: {Message}", notFound.Message);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An unhandled exception has occurred: {Message}", ex.Message);
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            await context.Response.WriteAsync("An unexpected error occurred. Please try again later.");
+        }
+    }
+}
